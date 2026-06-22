@@ -1,0 +1,6 @@
+(* Source files for the sml-lambda library, in dependency order. *)
+
+$(SML_LIB)/basis/basis.mlb
+
+lambda.sig
+lambda.sml
