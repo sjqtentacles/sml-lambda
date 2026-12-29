@@ -31,7 +31,17 @@ sig
   exception Parse of string
 
   val parse     : string -> term
+
+  (* `pretty` prints names verbatim, so parse (pretty t) = t holds exactly when
+     `wellFormed t`. A term built by hand with any other name (`Var "a b"`,
+     `Var "fn"`) may print to text that `parse` rejects or reads differently. *)
   val pretty    : term -> string
+
+  (* a name that `parse` can produce: a letter or `_`, then letters, digits,
+     `_` or `'`; but not the keyword `fn` *)
+  val isName     : string -> bool
+  val wellFormed : term -> bool                       (* every name isName *)
+
   val freeVars  : term -> string list                 (* sorted, unique *)
   val isClosed  : term -> bool
 
@@ -48,7 +58,8 @@ sig
      NONE if the cap is reached before a normal form is found *)
   val normalize : int -> term -> term option
 
-  (* Church numeral  n  =  \f x. f (f ... (f x))  with n applications *)
+  (* Church numeral  n  =  \f x. f (f ... (f x))  with n applications;
+     raises Domain if n < 0 *)
   val church    : int -> term
 
   structure Stlc :

@@ -29,6 +29,11 @@ Application is **left-associative** (`x y z` is `(x y) z`) and a lambda's body
 **extends as far right as possible**. A lambda in *argument* position must be
 parenthesised, e.g. `f (\x. x)`.
 
+`pretty` prints names verbatim, so `parse (pretty t) = t` holds exactly for
+terms that satisfy `wellFormed`: every name is a letter or `_` followed by
+letters, digits, `_` or `'`, and is not the keyword `fn`. Terms that come from
+`parse` always qualify.
+
 ## Reduction
 
 `betaStep` performs one **normal-order** (leftmost-outermost) reduction,
@@ -45,13 +50,15 @@ structure Lambda : sig
 
   val parse     : string -> term
   val pretty    : term -> string
+  val isName     : string -> bool                    (* a name `parse` can read *)
+  val wellFormed : term -> bool                      (* all names are such *)
   val freeVars  : term -> string list
   val isClosed  : term -> bool
   val subst     : string -> term -> term -> term     (* t[x := s] *)
   val alphaEq   : term -> term -> bool
   val betaStep  : term -> term option
   val normalize : int -> term -> term option          (* step-capped *)
-  val church    : int -> term
+  val church    : int -> term                        (* Domain if negative *)
 
   structure Stlc : sig
     datatype ty = TVar | Base of string | Arrow of ty * ty
@@ -133,14 +140,14 @@ lib/github.com/sjqtentacles/sml-lambda/
 examples/
   demo.sml     reduction, Church numerals, STLC typing
 test/
-  harness.sml / test.sml                  58 reference checks
+  harness.sml / test.sml                  81 reference checks
   entry.sml / main.sml
 tools/polybuild                           Poly/ML build wrapper
 ```
 
 ## Tests
 
-58 deterministic checks: parser structure (both binder styles, grouped
+81 deterministic checks: parser structure (both binder styles, grouped
 binders, left-associative application, right-extending bodies, parenthesised
 lambda arguments) and parse errors; pretty-printing with a `parse ∘ pretty`
 alpha-equality round-trip; `freeVars`/`isClosed`; **capture-avoiding**

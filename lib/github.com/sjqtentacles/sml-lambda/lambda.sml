@@ -97,19 +97,32 @@ struct
 
   fun church n =
     let
-      fun body 0 = Var "x"
-        | body k = App (Var "f", body (k - 1))
-    in Lam ("f", Lam ("x", body n)) end
+      fun body (0, acc) = acc
+        | body (k, acc) = body (k - 1, App (Var "f", acc))
+    in
+      if n < 0 then raise Domain
+      else Lam ("f", Lam ("x", body (n, Var "x")))
+    end
 
   (* ---------------------------------------------------------------- *)
   (* tokenizer + recursive-descent parser                              *)
 
   datatype tok = TVar of string | TLam | TDot | TLP | TRP
 
+  fun isIdStart c = Char.isAlpha c orelse c = #"_"
+  fun isIdChar  c = Char.isAlphaNum c orelse c = #"_" orelse c = #"'"
+
+  (* the names that lex back to a single TVar: identifiers except `fn` *)
+  fun isName s =
+    s <> "" andalso s <> "fn" andalso isIdStart (String.sub (s, 0))
+    andalso CharVector.all isIdChar s
+
+  fun wellFormed (Var x) = isName x
+    | wellFormed (Lam (x, b)) = isName x andalso wellFormed b
+    | wellFormed (App (f, a)) = wellFormed f andalso wellFormed a
+
   fun tokenize s =
     let
-      fun isIdStart c = Char.isAlpha c orelse c = #"_"
-      fun isIdChar  c = Char.isAlphaNum c orelse c = #"_" orelse c = #"'"
       fun takeId chars =
         let
           fun go (acc, c :: cs) =
