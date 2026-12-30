@@ -60,6 +60,25 @@ struct
       val () = check "parse o pretty is alpha-equal"
                  (List.all (fn str => alphaEq (parse (pretty (parse str))) (parse str)) rt)
 
+      val () = section "isName / wellFormed"
+      val () = List.app (fn n => check ("isName " ^ n) (isName n))
+                 ["x", "_", "x'", "fn'", "fnx", "Fn", "a_1'"]
+      val () = List.app (fn n => check ("not isName \"" ^ n ^ "\"") (not (isName n)))
+                 ["", "fn", "a b", " a", "1a", "'a", "a.b", "a(", "=>"]
+      fun back t = SOME (parse (pretty t)) handle Parse _ => NONE
+      fun survives t = back t = SOME t
+      val odd = [ App (Var "a b", Var "c"), Var "fn", Lam ("fn", Var "x")
+                , Lam ("", Var "x"), Lam ("x", Var "x.y"), Var "" ]
+      val () = check "ill-formed terms are recognised"
+                 (List.all (fn t => not (wellFormed t)) odd)
+      val () = check "and are those that do not survive parse o pretty"
+                 (List.all (fn t => not (survives t)) odd)
+      val fine = [ App (Var "fn'", App (Lam ("x", Var "x"), Lam ("y'", Var "_")))
+                 , App (App (Lam ("x", App (Var "x", Var "x")), Var "a"), Lam ("z", Var "a"))
+                 , Lam ("a", App (Lam ("b", Var "b"), App (Var "a", Var "a"))) ]
+      val () = check "well-formed terms are recognised" (List.all wellFormed fine)
+      val () = check "and survive parse o pretty exactly" (List.all survives fine)
+
       val () = section "freeVars / isClosed"
       val () = checkStringList "fv(\\x. x y) = [y]" (["y"], freeVars (parse "\\x. x y"))
       val () = checkStringList "fv(x y) = [x,y]"    (["x", "y"], freeVars (parse "x y"))
@@ -112,6 +131,12 @@ struct
                  (alphaEq (nf (App (succ, church 0))) (church 1))
       val () = check "succ (succ (church 0)) = church 2"
                  (alphaEq (nf (App (succ, App (succ, church 0)))) (church 2))
+
+      val () = check "church 3 is built exactly"
+                 (church 3 = parse "\\f x. f (f (f x))")
+      fun raisesDomain n = (ignore (church n); false) handle Domain => true | _ => false
+      val () = check "church ~1 raises Domain" (raisesDomain ~1)
+      val () = check "church ~1000 raises Domain" (raisesDomain ~1000)
 
       val () = section "combinators: S K K = I"
       val () = check "S K K x = x"
